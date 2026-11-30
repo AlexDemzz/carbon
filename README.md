@@ -21,7 +21,7 @@ I wanted the transcript without the bot, as a plain file I could hand to an AI a
 - **It tells voices apart.** The other participants become Speaker A, Speaker B, Speaker C. Name a speaker once and Carbon remembers their Voice Print, so it names them in later meetings. On headphones, your microphone hears only you, so it stays Me, and Carbon learns your voice from it. When the sound plays on speakers, your microphone may be shared, as in a meeting room: each voice on it becomes its own Speaker, the call heard back through the speakers is left out, and Carbon recognizes you as Me from the voice it learnt on headphones. When it can't tell the voices apart, it falls back to Me and Them.
 - **It hears which language you speak.** Carbon starts with your Mac's languages, which you can change in Settings. With several, it reads what it transcribes, all meeting long, and switches the meeting to the one you speak, on your Mac. You can still switch by hand from the menu bar.
 - **It names the meeting.** With calendar access, Carbon takes the title and participants from the matching event.
-- **It files a Markdown file.** When the call ends, each meeting becomes one file in `~/Carbon`, organized by year. Press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> to copy its path and paste it into Claude Code, Codex or whatever you use.
+- **It files a Markdown file.** When the call ends, each meeting becomes one file in `~/Carbon`, organized by year. Until the file is written, the meeting sits at the top of Carbon's window with a spinner and "Finishing…". Press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> to copy its path and paste it into Claude Code, Codex or whatever you use.
 
 Everything in this diagram happens on your Mac:
 
