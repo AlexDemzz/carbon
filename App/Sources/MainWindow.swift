@@ -14,11 +14,25 @@ struct MainWindow: View {
         ids.first.flatMap { id in library.meetings.first { $0.id == id } }
     }
 
+    /// Meetings still being filed, above the Library's until their file is written. Search finds them by title only:
+    /// there is no Transcript to search yet.
+    private var finishing: [LiveMeeting] {
+        let terms = query.trimmingCharacters(in: .whitespaces)
+        return model.recorder.beingFiled.filter { meeting in
+            !library.meetings.contains { $0.id == meeting.id }
+                && (terms.isEmpty || meeting.title.localizedStandardContains(terms))
+        }
+    }
+
     var body: some View {
         let hits = library.search(query)
+        let finishing = finishing
         NavigationSplitView {
-            List(hits, id: \.meeting.id, selection: $model.selection) { hit in
-                MeetingRow(meeting: hit.meeting, snippet: hit.snippet)
+            List(selection: $model.selection) {
+                ForEach(finishing, id: \.id) { FinishingRow(meeting: $0) }
+                ForEach(hits, id: \.meeting.id) { hit in
+                    MeetingRow(meeting: hit.meeting, snippet: hit.snippet)
+                }
             }
             .contextMenu(forSelectionType: UUID.self) { ids in
                 if let meeting = meeting(ids) {
@@ -37,11 +51,13 @@ struct MainWindow: View {
             .searchFocused($isSearchFocused)
             .navigationSplitViewColumnWidth(min: 240, ideal: 300)
             .overlay {
-                if hits.isEmpty { EmptyLibrary(query: query) }
+                if hits.isEmpty, finishing.isEmpty { EmptyLibrary(query: query) }
             }
         } detail: {
             if let selected {
                 MeetingPanel(model: model, meeting: selected)
+            } else if let meeting = finishing.first(where: { $0.id == model.selection }) {
+                FinishingPanel(meeting: meeting)
             } else {
                 ContentUnavailableView(
                     "No Meeting Selected", systemImage: "text.alignleft",
@@ -108,6 +124,50 @@ struct MeetingRow: View {
         .help(meeting.participantList)
         .accessibilityElement(children: .combine)
         .accessibilityValue(meeting.color.map { "\($0.capitalized) tag" } ?? "")
+    }
+}
+
+/// A Meeting being filed: a spinner where the tag dot goes, "Finishing…" under its title. Once its file is written,
+/// the Meeting's own row takes its place, still selected.
+private struct FinishingRow: View {
+    let meeting: LiveMeeting
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // Centered on the tag dot's 8 pt slot, with its bottom on the title's baseline like the dot: left to its
+            // own baseline, the spinner sits half a point higher.
+            ProgressView()
+                .controlSize(.mini)
+                .frame(width: 8, height: 8)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(meeting.title).fontWeight(.semibold).lineLimit(1)
+                Text("Finishing\u{2026}")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(meeting.title)
+        .accessibilityValue("Finishing")
+    }
+}
+
+private struct FinishingPanel: View {
+    let meeting: LiveMeeting
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text(meeting.title)
+            } icon: {
+                ProgressView().controlSize(.large)
+            }
+        } description: {
+            Text("Finishing\u{2026}")
+        }
+        .navigationTitle(meeting.title)
     }
 }
 

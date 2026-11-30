@@ -26,7 +26,7 @@ struct RecorderTests {
         transcriber: any Transcriber, seconds: Double = 3,
         microphone: (any AudioSource)? = nil, systemAudio: (any AudioSource)? = nil,
         systemAudioPermission: SystemAudioPermission = .granted,
-        diarizer: ScriptedDiarizer = ScriptedDiarizer([.fail, .fail]),
+        diarizer: any Diarizer = ScriptedDiarizer([.fail, .fail]),
         keepAudio: Bool = false, debugMode: Bool = false, trash: URL? = nil, summarizer: (any Summarizer)? = nil,
         recognizesVoices: Bool = true, outputRoute: (any OutputRouteSource)? = nil
     ) -> Recorder {
@@ -178,6 +178,21 @@ struct RecorderTests {
         try await recorder.stop()
 
         #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func aStoppedMeetingIsBeingFiledUntilItsFileIsWritten() async throws {
+        let probe = FilingProbe()
+        let recorder = makeRecorder(transcriber: try ReplayTranscriber(me: "me-words"), diarizer: ProbingDiarizer(probe: probe))
+        probe.recorder = recorder
+
+        try await recorder.start(language: Locale(identifier: "en_US"))
+        #expect(recorder.beingFiled.isEmpty)
+        clock.advance(by: 3)
+        try await recorder.stop()
+
+        #expect(!probe.seen.isEmpty)
+        #expect(probe.seen.allSatisfy { $0 == [meetingID] })
+        #expect(recorder.beingFiled.isEmpty)
     }
 
     @Test func discardingAMeetingKeepsNothing() async throws {
@@ -1259,5 +1274,24 @@ struct RecorderTests {
 
     func jsonObject(at url: URL) throws -> NSDictionary {
         try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? NSDictionary)
+    }
+}
+
+/// What `Recorder.beingFiled` held each time the diarizer was asked, mid-filing.
+@MainActor
+private final class FilingProbe {
+    var recorder: Recorder?
+    var seen: [[UUID]] = []
+
+    func look() { seen.append(recorder?.beingFiled.map(\.id) ?? []) }
+}
+
+/// Looks at the probe, then fails, so the Meeting is filed as Me and Them.
+private struct ProbingDiarizer: Diarizer {
+    let probe: FilingProbe
+
+    func diarize(_ audio: URL) async throws -> Diarization {
+        await probe.look()
+        throw ScriptedDiarizer.Failed()
     }
 }
