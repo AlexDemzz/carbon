@@ -134,9 +134,12 @@ private struct FinishingRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // Centered on the tag dot's 8 pt slot, with its bottom on the title's baseline like the dot: left to its
+            // own baseline, the spinner sits half a point higher.
             ProgressView()
                 .controlSize(.mini)
                 .frame(width: 8, height: 8)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             VStack(alignment: .leading, spacing: 2) {
                 Text(meeting.title).fontWeight(.semibold).lineLimit(1)
                 Text("Finishing\u{2026}")
