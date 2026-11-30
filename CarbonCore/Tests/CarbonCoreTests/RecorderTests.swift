@@ -180,19 +180,19 @@ struct RecorderTests {
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
 
-    @Test func aStoppedMeetingIsFilingUntilItsFileIsWritten() async throws {
+    @Test func aStoppedMeetingIsBeingFiledUntilItsFileIsWritten() async throws {
         let probe = FilingProbe()
         let recorder = makeRecorder(transcriber: try ReplayTranscriber(me: "me-words"), diarizer: ProbingDiarizer(probe: probe))
         probe.recorder = recorder
 
         try await recorder.start(language: Locale(identifier: "en_US"))
-        #expect(recorder.filing.isEmpty)
+        #expect(recorder.beingFiled.isEmpty)
         clock.advance(by: 3)
         try await recorder.stop()
 
         #expect(!probe.seen.isEmpty)
         #expect(probe.seen.allSatisfy { $0 == [meetingID] })
-        #expect(recorder.filing.isEmpty)
+        #expect(recorder.beingFiled.isEmpty)
     }
 
     @Test func discardingAMeetingKeepsNothing() async throws {
@@ -1277,22 +1277,21 @@ struct RecorderTests {
     }
 }
 
-/// What `Recorder.filing` held each time the diarizer was asked, mid-filing.
+/// What `Recorder.beingFiled` held each time the diarizer was asked, mid-filing.
 @MainActor
 private final class FilingProbe {
     var recorder: Recorder?
     var seen: [[UUID]] = []
 
-    func look() { seen.append(recorder?.filing.map(\.id) ?? []) }
+    func look() { seen.append(recorder?.beingFiled.map(\.id) ?? []) }
 }
 
 /// Looks at the probe, then fails, so the Meeting is filed as Me and Them.
 private struct ProbingDiarizer: Diarizer {
-    struct Failed: Error {}
     let probe: FilingProbe
 
     func diarize(_ audio: URL) async throws -> Diarization {
         await probe.look()
-        throw Failed()
+        throw ScriptedDiarizer.Failed()
     }
 }

@@ -131,7 +131,7 @@ public final class Recorder {
     /// Meetings Detection ended that are still being filed, so the next Meeting never waits on a diarization.
     private var filings: [UUID: Task<Void, Never>] = [:]
     /// Every Meeting that has ended and is still being filed, newest first, whether or not another is live by now.
-    public private(set) var filing: [LiveMeeting] = []
+    public private(set) var beingFiled: [LiveMeeting] = []
     /// The last time the stream that tells whether the Meeting is still going was not silent.
     private let lastSound = LastSound()
 
@@ -655,7 +655,7 @@ public final class Recorder {
             state = .idle
             throw failure
         }
-        filing.insert(meeting, at: 0)
+        beingFiled.insert(meeting, at: 0)
         let (me, them) = (capture.me.session, capture.them.session)
         let micIsolated = state(of: meeting, mode: capture.mode, micIsolated: capture.micIsolated).isMicIsolated
         return (meeting, {
@@ -669,9 +669,9 @@ public final class Recorder {
         })
     }
 
-    /// A filed Meeting leaves `filing`, and the state unless another Meeting has started meanwhile.
+    /// A filed Meeting leaves `beingFiled`, and the state unless another Meeting has started meanwhile.
     private func settle(_ meeting: LiveMeeting) {
-        filing.removeAll { $0.id == meeting.id }
+        beingFiled.removeAll { $0.id == meeting.id }
         if state == .finishing(meeting) { state = .idle }
     }
 

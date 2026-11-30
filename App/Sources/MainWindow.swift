@@ -14,11 +14,14 @@ struct MainWindow: View {
         ids.first.flatMap { id in library.meetings.first { $0.id == id } }
     }
 
-    /// Meetings still being filed, above the Library's until their file is written. Search hides them: there is
-    /// nothing to search in yet.
+    /// Meetings still being filed, above the Library's until their file is written. Search finds them by title only:
+    /// there is no Transcript to search yet.
     private var finishing: [LiveMeeting] {
-        guard query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        return model.recorder.filing.filter { meeting in !library.meetings.contains { $0.id == meeting.id } }
+        let terms = query.trimmingCharacters(in: .whitespaces)
+        return model.recorder.beingFiled.filter { meeting in
+            !library.meetings.contains { $0.id == meeting.id }
+                && (terms.isEmpty || meeting.title.localizedStandardContains(terms))
+        }
     }
 
     var body: some View {
