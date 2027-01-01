@@ -30,7 +30,7 @@ extension Permission {
         case .systemAudioRecording: "Without it, Carbon can\u{2019}t transcribe any Meeting."
         case .calendar: "Without it, Meetings are named after their Meeting App, with no Participants."
         case .notifications:
-            "Without them, only the red dot in the menu bar shows Carbon is transcribing, and with automatic transcription off, Carbon can\u{2019}t offer you Meetings."
+            "Without them, only the three moving bars in the menu bar show Carbon is transcribing, and with automatic transcription off, Carbon can\u{2019}t offer you Meetings."
         }
     }
 
