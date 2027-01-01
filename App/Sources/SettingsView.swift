@@ -47,7 +47,7 @@ private struct GeneralSettings: View {
                 Toggle("Transcribe Meetings automatically", isOn: $model.autoTranscribe)
             } footer: {
                 Text(
-                    "Carbon shows a notification and a red dot whenever it transcribes. You\u{2019}re responsible for telling others they\u{2019}re being recorded."
+                    "Carbon shows a notification and three moving bars in the menu bar whenever it transcribes. You\u{2019}re responsible for telling others they\u{2019}re being recorded."
                 )
                 .foregroundStyle(.secondary)
             }
